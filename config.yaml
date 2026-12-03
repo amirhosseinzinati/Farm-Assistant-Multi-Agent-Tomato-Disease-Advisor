@@ -1,0 +1,86 @@
+# Application Configuration
+app:
+  name: "Farm Assistant API"
+  version: "1.0.0"
+  description: "Multi-agent tomato disease diagnosis: CNN + RAG + weather + treatment planning (LangGraph)"
+  environment: "development"
+
+# Server Configuration
+server:
+  host: "0.0.0.0"
+  port: 5000
+  debug: false
+
+# API Configuration
+api:
+  prefix: "/api/v1"
+  cors:
+    allow_origins: ["*"]
+    allow_credentials: false
+    allow_methods: ["*"]
+    allow_headers: ["*"]
+
+# Health Check Configuration
+health_check:
+  enabled: true
+  timeout: 30
+
+# LLM (OpenAI-compatible). Secrets come from .env: OPENAI_API_KEY (+ optional OPENAI_BASE_URL)
+llm:
+  base_url: "https://api.gapgpt.app/v1"
+  model: "gpt-4o-mini"
+  embedding_model: "text-embedding-3-small"
+  temperature: 0.2
+  timeout: 60
+
+# Vision model
+vision:
+  model_path: "models/tomato_disease.h5"
+  image_size: 256
+  confidence_threshold: 0.7   # below this the graph pauses for human review
+  class_labels:
+    - Tomato_Bacterial_spot
+    - Tomato_Early_blight
+    - Tomato_Late_blight
+    - Tomato_Leaf_Mold
+    - Tomato_Septoria_leaf_spot
+    - Tomato_Spider_mites_Two_spotted_spider_mite
+    - Tomato__Target_Spot
+    - Tomato__Tomato_YellowLeaf__Curl_Virus
+    - Tomato__Tomato_mosaic_virus
+    - Tomato_healthy
+  healthy_label: "Tomato_healthy"
+
+# Vector DB (Qdrant). QDRANT_HOST / QDRANT_PORT env vars override these (used by docker-compose)
+qdrant:
+  host: "localhost"
+  port: 6333
+  collection: "tomato_diseases_kb"
+  vector_size: 1536
+
+knowledge_base:
+  path: "data/knowledge_base.json"
+
+# Weather tool (Open-Meteo, no API key needed)
+weather:
+  geocoding_url: "https://geocoding-api.open-meteo.com/v1/search"
+  forecast_url: "https://api.open-meteo.com/v1/forecast"
+  timeout: 10
+  forecast_hours: 72
+  rain_block_threshold: 50     # % -> do not spray
+  rain_caution_threshold: 25   # % -> spray with caution
+
+# Pesticide price table (local market) used by the prescription strategist
+economics:
+  units_per_hectare: 3         # rough quantity of product per hectare, used for the cost estimate
+  pesticides:
+    chlorothalonil: { price: 120000, unit: "تومان/لیتر" }
+    mancozeb:       { price: 95000,  unit: "تومان/کیلوگرم" }
+    copper:         { price: 80000,  unit: "تومان/کیلوگرم" }
+    abamectin:      { price: 200000, unit: "تومان/لیتر" }
+    fluazinam:      { price: 250000, unit: "تومان/لیتر" }
+
+# Upload limits
+upload:
+  max_size_mb: 8
+  allowed_content_types: ["image/jpeg", "image/png"]

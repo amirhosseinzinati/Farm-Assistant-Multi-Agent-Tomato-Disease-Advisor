@@ -1,0 +1,25 @@
+# --- web service (template) ---
+dependency-injector>=4.41.0,<5
+fastapi>=0.115,<1
+uvicorn>=0.34
+pydantic>=2.11,<3
+python-multipart>=0.0.20      # required by FastAPI for file uploads
+httpx>=0.28
+requests>=2.31
+PyYAML>=6.0
+python-dotenv>=1.0
+pytest>=8.3
+
+# --- LLM / agents / RAG ---
+langchain-core>=1.0,<2
+langchain-openai>=1.0,<2
+langgraph>=1.0,<2
+langchain-qdrant>=1.0,<2
+qdrant-client>=1.15,<2
+
+# --- vision ---
+# TF 2.15 (Keras 2) loads legacy .h5 models reliably. Needs Python 3.11 and numpy<2.
+# On Apple Silicon / Windows (no Docker) install `tensorflow` instead of `tensorflow-cpu`.
+tensorflow-cpu==2.15.1
+numpy>=1.26,<2
+pillow>=10

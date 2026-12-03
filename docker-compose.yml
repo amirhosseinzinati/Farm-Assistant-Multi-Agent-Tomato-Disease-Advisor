@@ -1,0 +1,32 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.15.1
+    ports: ["6333:6333"]            # 6333/dashboard shows the indexed knowledge base
+    volumes: ["qdrant_data:/qdrant/storage"]
+    restart: unless-stopped
+
+  api:
+    build: .
+    env_file: .env                  # OPENAI_API_KEY lives here (never committed)
+    environment:
+      QDRANT_HOST: qdrant
+    volumes:
+      - ./models:/app/models:ro     # put tomato_disease.h5 here
+    ports: ["5000:5000"]
+    depends_on: [qdrant]
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    environment:
+      API_URL: http://api:5000/api/v1
+    volumes:
+      - ./data/sample_images:/app/data/sample_images:ro
+    ports: ["8501:8501"]
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  qdrant_data:
