@@ -7,3 +7,4 @@ textColor = "#1f2a1f"
 
 [server]
 headless = true
+maxUploadSize = 8   # MB, same as upload.max_size_mb in the API config

@@ -54,15 +54,16 @@ def env(monkeypatch):
     class R:
         def __init__(self, data): self._d = data
         def json(self): return self._d
+    rain = {"prob": 10}   # tests can change the forecast: env.rain["prob"] = 80
     def fake_get(url, params=None, timeout=None):
         if "geocoding" in url:
             return R({"results": [{"latitude": 36.5, "longitude": 53.0}]})
-        return R({"hourly": {"temperature_2m": [20.0] * 72, "precipitation_probability": [10] * 72}})
+        return R({"hourly": {"temperature_2m": [20.0] * 72, "precipitation_probability": [rain["prob"]] * 72}})
     monkeypatch.setattr(weather_tool.requests, "get", fake_get)
     graph = factories.build_graph(cfg, vision, knowledge, prescriber, MemorySaver())
 
     service = DiagnosisService(graph_factory=lambda: graph, catalog=catalog)
-    return type("Env", (), dict(vision=vision, llm=llm, knowledge=knowledge, service=service, catalog=catalog))
+    return type("Env", (), dict(vision=vision, llm=llm, rain=rain, knowledge=knowledge, service=service, catalog=catalog))
 
 
 @pytest.fixture

@@ -5,10 +5,14 @@ from src.core.errors import ServiceUnavailableError
 
 logger = logging.getLogger(__name__)
 
-HEALTHY_PLAN = (
-    "✅ گیاه سالم است و نیازی به سمپاشی نیست.\n"
-    "مراقبت‌های معمول (آبیاری متعادل، تهویه مناسب و پایش منظم برگ‌ها) کافی است."
-)
+HEALTHY_PLAN = {
+    "fa": ("✅ گیاه سالم است و نیازی به سمپاشی نیست.\n"
+           "مراقبت‌های معمول (آبیاری متعادل، تهویه مناسب و پایش منظم برگ‌ها) کافی است."),
+    "en": ("✅ The plant is healthy and no spraying is needed.\n"
+           "Routine care (balanced watering, good ventilation and regular leaf checks) is enough."),
+}
+_ENGLISH_NOTE = ("\n\nIMPORTANT: write the entire answer in English (translate the knowledge-base "
+                 "facts as needed) and keep the 6 numbered sections.")
 
 
 class PrescriptionService:
@@ -30,9 +34,9 @@ class PrescriptionService:
                         f"{int(info['price'] * self._units):,} تومان در هکتار")
         return "یافت نشد", "نامشخص"
 
-    def build_prompt(self, pest: str, knowledge: str, weather: str) -> str:
+    def build_prompt(self, pest: str, knowledge: str, weather: str, language: str = "fa") -> str:
         price_info, estimated_cost = self.price_for(knowledge)
-        return f"""تو یک مشاور ارشد کشاورزی هستی. بر اساس اطلاعات زیر برنامه اقدام صادر کن:
+        prompt = f"""تو یک مشاور ارشد کشاورزی هستی. بر اساس اطلاعات زیر برنامه اقدام صادر کن:
 === اطلاعات بیماری ===
 بیماری: {pest}
 جزئیات پایگاه دانش: {knowledge}
@@ -43,11 +47,19 @@ class PrescriptionService:
 هزینه برآوردی: {estimated_cost}
 
 برنامه اقدام (۶ بخش: ۱. معرفی سم ۲. زمان سمپاشی ۳. میزان مصرف ۴. هزینه ۵. ایمنی ۶. اقدامات مکمل):"""
+        return prompt + (_ENGLISH_NOTE if language == "en" else "")
 
-    def create_plan(self, pest: str, knowledge: str, weather: str) -> str:
+    def spray_decision(self, pest: str, weather: dict) -> str:
+        """Pesticide yes/no combining the diagnosis and the weather advice."""
+        if pest == self._healthy:
+            return "not_needed"
+        advice = (weather or {}).get("advice", "unavailable")
+        return advice if advice in ("spray_ok", "spray_caution", "spray_avoid") else "unknown"
+
+    def create_plan(self, pest: str, knowledge: str, weather: str, language: str = "fa") -> str:
         if pest == self._healthy:  # no LLM call needed for a healthy plant
-            return HEALTHY_PLAN
+            return HEALTHY_PLAN.get(language, HEALTHY_PLAN["fa"])
         try:
-            return self._llm.invoke(self.build_prompt(pest, knowledge, weather)).content
+            return self._llm.invoke(self.build_prompt(pest, knowledge, weather, language)).content
         except Exception as exc:
             raise ServiceUnavailableError(f"LLM request failed: {exc}") from exc

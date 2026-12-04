@@ -65,3 +65,16 @@ def test_env_overrides(monkeypatch):
     monkeypatch.setenv("QDRANT_PORT", "7000")
     cfg = ConfigReader()
     assert (cfg.get_qdrant_host(), cfg.get_qdrant_port()) == ("qdrant", 7000)
+
+
+def test_weather_tool_returns_structured_artifact(monkeypatch):
+    tool = _weather(monkeypatch, 80)
+    msg = tool.invoke({"type": "tool_call", "id": "t", "name": tool.name, "args": {"location": "ساری"}})
+    assert msg.artifact["advice"] == "spray_avoid" and msg.artifact["max_precip_probability"] == 80
+    assert "هشدار" in msg.content
+
+
+def test_weather_unavailable_artifact(monkeypatch):
+    tool = _weather(monkeypatch, 0, geo_ok=False)
+    msg = tool.invoke({"type": "tool_call", "id": "t", "name": tool.name, "args": {"location": "xx"}})
+    assert msg.artifact["advice"] == "unavailable" and msg.artifact["avg_temp_c"] is None

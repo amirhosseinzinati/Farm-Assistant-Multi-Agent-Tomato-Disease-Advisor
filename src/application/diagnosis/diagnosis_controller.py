@@ -1,5 +1,5 @@
 from dataclasses import asdict
-from typing import List
+from typing import List, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 
@@ -63,6 +63,7 @@ class DiagnosisController:
             image: UploadFile = File(..., description="Tomato leaf photo (JPEG/PNG)"),
             location: str = Form(..., min_length=1, max_length=100,
                                  description="City/region used for the weather forecast"),
+            language: Literal["fa", "en"] = Form("fa", description="Language of the generated treatment plan"),
         ):
             """Run the pipeline. Returns `completed`, or `needs_review` if confidence is low."""
             if image.content_type not in allowed:
@@ -76,7 +77,7 @@ class DiagnosisController:
                                     f"Image larger than {max_bytes // (1024 * 1024)} MB.")
             try:
                 result = self._service.start(data, _SUFFIX.get(image.content_type, ".jpg"),
-                                             location.strip())
+                                             location.strip(), language)
                 return _to_dto(result)
             except _HANDLED as exc:
                 raise _http_error(exc)

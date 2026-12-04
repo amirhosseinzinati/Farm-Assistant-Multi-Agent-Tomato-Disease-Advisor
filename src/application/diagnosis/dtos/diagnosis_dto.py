@@ -10,6 +10,14 @@ class ReviewInfo(BaseModel):
     message: str
 
 
+class WeatherInfo(BaseModel):
+    location: str
+    avg_temp_c: Optional[float] = None
+    max_precip_probability: Optional[int] = None
+    forecast_hours: int = 72
+    advice: Literal["spray_ok", "spray_caution", "spray_avoid", "unavailable"]
+
+
 class DiagnosisResponse(BaseModel):
     thread_id: str = Field(description="Use this id to resume a paused diagnosis")
     status: Literal["completed", "needs_review"]
@@ -19,6 +27,9 @@ class DiagnosisResponse(BaseModel):
     human_verified: bool = False
     knowledge: str = ""
     weather_data: str = ""
+    weather: Optional[WeatherInfo] = None
+    spray_recommendation: Literal["not_needed", "spray_ok", "spray_caution", "spray_avoid", "unknown", ""] = ""
+    language: Literal["fa", "en"] = "fa"
     treatment_plan: str = ""
     messages: List[str] = []
     review: Optional[ReviewInfo] = None

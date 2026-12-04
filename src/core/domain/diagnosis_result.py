@@ -21,6 +21,9 @@ class DiagnosisResult:
     human_verified: bool = False
     knowledge: str = ""
     weather_data: str = ""
+    weather: Optional[dict] = None
+    spray_recommendation: str = ""
+    language: str = "fa"
     treatment_plan: str = ""
     messages: List[str] = field(default_factory=list)
     review: Optional[ReviewInfo] = None

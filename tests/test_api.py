@@ -5,7 +5,7 @@ def start(client, **kw):
     return client.post(
         "/api/v1/diagnosis/start",
         files={"image": ("leaf.jpg", kw.get("data", make_image()), kw.get("ctype", "image/jpeg"))},
-        data={"location": kw.get("location", "ساری")},
+        data={"location": kw.get("location", "ساری"), "language": kw.get("language", "fa")},
     )
 
 
@@ -89,3 +89,41 @@ def test_upload_validation(client):
 
 def test_png_upload(client):
     assert start(client, data=make_image("PNG"), ctype="image/png").status_code == 200
+
+
+def test_structured_weather_and_spray_recommendation(client, env):
+    body = start(client).json()
+    assert body["weather"] == {"location": "ساری", "avg_temp_c": 20.0, "max_precip_probability": 10,
+                               "forecast_hours": 72, "advice": "spray_ok"}
+    assert body["spray_recommendation"] == "spray_ok"
+
+
+def test_spray_recommendation_follows_rain_forecast(client, env):
+    for prob, expected in [(30, "spray_caution"), (80, "spray_avoid")]:
+        env.rain["prob"] = prob
+        body = start(client).json()
+        assert body["spray_recommendation"] == expected
+        assert body["weather"]["advice"] == expected
+
+
+def test_healthy_plant_needs_no_pesticide_even_when_dry(client, env):
+    env.vision.result = ("Tomato_healthy", 0.99)
+    body = start(client).json()
+    assert body["spray_recommendation"] == "not_needed"
+    assert body["weather"]["advice"] == "spray_ok"   # weather is still reported
+
+
+def test_language_option(client, env):
+    env.vision.result = ("Tomato_healthy", 0.99)
+    en = start(client, language="en").json()
+    assert en["language"] == "en" and "healthy" in en["treatment_plan"]
+    assert start(client).json()["language"] == "fa"
+    assert start(client, language="de").status_code == 422
+
+
+def test_english_prompt_asks_for_english(env):
+    from src.core import factories
+    from src.core.utils.config_reader import ConfigReader
+    p = factories.build_prescription_service(ConfigReader(), env.llm)
+    assert "English" in p.build_prompt("Tomato_Early_blight", "k", "w", "en")
+    assert "English" not in p.build_prompt("Tomato_Early_blight", "k", "w", "fa")

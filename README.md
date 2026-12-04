@@ -63,7 +63,7 @@ pip install -r ui/requirements.txt && streamlit run ui/streamlit_app.py
 
 | Method | Path | Description |
 |---|---|---|
-| POST | `/api/v1/diagnosis/start` | multipart: `image` (JPEG/PNG ≤ 8 MB), `location` → `completed` or `needs_review` |
+| POST | `/api/v1/diagnosis/start` | multipart: `image` (JPEG/PNG ≤ 8 MB), `location`, optional `language` (`fa`\|`en`, default `fa`) → `completed` or `needs_review` |
 | POST | `/api/v1/diagnosis/resume` | JSON `{thread_id, verified_disease}` → continues a paused run |
 | GET | `/api/v1/diagnosis/classes` | disease labels + Persian names |
 | GET | `/api/v1/health_check/version` | service version |
@@ -74,6 +74,20 @@ curl -X POST http://localhost:5000/api/v1/diagnosis/resume \
      -H "Content-Type: application/json" \
      -d '{"thread_id": "<from the previous response>", "verified_disease": "Tomato_Early_blight"}'
 ```
+
+### Response fields the UI relies on
+`weather` (structured: `location`, `avg_temp_c`, `max_precip_probability`, `advice`) and
+`spray_recommendation` (`not_needed` \| `spray_ok` \| `spray_caution` \| `spray_avoid` \| `unknown`).
+Both are language-neutral, so any client can localize them. `weather_data` (Persian text) is kept for the LLM.
+
+## UI (Streamlit)
+
+* **Persian / English** switch in the header. Persian is right-to-left with Persian digits; English is left-to-right.
+  The LLM writes the treatment plan in the selected language. The retrieved knowledge text stays in its original Persian.
+* **Light / dark** toggle (independent of the Streamlit settings menu).
+* A clear **spray / don't spray** banner and a **72-hour weather** card above the treatment plan.
+* Sample gallery (`data/sample_images/`) plus upload; low-confidence runs pause for doctor confirmation.
+* Needs a modern browser (the stylesheet uses `:has()`), and internet access for the Google Fonts (system-font fallback otherwise).
 
 ## Project structure
 
@@ -95,7 +109,7 @@ src/core/
   tools/weather_tool.py          LangChain tool (Open-Meteo)
   utils/config_reader.py         config + env overrides
 ui/streamlit_app.py              Persian RTL UI (calls the API only)
-tests/                           18 tests, no network / GPU / API key needed
+tests/                           25 tests, no network / GPU / API key needed
 ```
 
 ## Design decisions

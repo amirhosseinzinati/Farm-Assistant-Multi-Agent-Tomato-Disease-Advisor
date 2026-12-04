@@ -26,7 +26,7 @@ class DiagnosisService:
     def classes(self) -> List[dict]:
         return self._catalog.classes()
 
-    def start(self, image_bytes: bytes, suffix: str, location: str) -> DiagnosisResult:
+    def start(self, image_bytes: bytes, suffix: str, location: str, language: str = "fa") -> DiagnosisResult:
         self._validate_image(image_bytes)
         graph = self._graph_factory()
         thread_id = uuid.uuid4().hex
@@ -36,7 +36,7 @@ class DiagnosisService:
         try:
             with os.fdopen(fd, "wb") as f:
                 f.write(image_bytes)
-            result = graph.invoke(initial_state(path, location), config=config)
+            result = graph.invoke(initial_state(path, location, language), config=config)
         finally:  # the image is only needed by the diagnostic agent
             try:
                 os.remove(path)
@@ -76,6 +76,9 @@ class DiagnosisService:
             human_verified=result.get("human_verified", False),
             knowledge=result.get("knowledge", ""),
             weather_data=result.get("weather_data", ""),
+            weather=result.get("weather") or None,
+            spray_recommendation=result.get("spray_recommendation", ""),
+            language=result.get("language", "fa"),
             treatment_plan=result.get("treatment_plan", ""),
             messages=result.get("messages", []),
             review=review,

@@ -38,15 +38,21 @@ class FarmAgents:
     # Agent 2: tool calling
     def environmental(self, state: AgriState) -> dict:
         location = state["location"]
-        report = self.weather_tool.invoke({"location": location})
-        return {"weather_data": report, "messages": [f"Weather updated for {location}"]}
+        # invoking with a ToolCall returns a ToolMessage carrying both text and structured artifact
+        msg = self.weather_tool.invoke({"type": "tool_call", "id": "weather", "args": {"location": location},
+                                        "name": self.weather_tool.name})
+        return {"weather_data": msg.content, "weather": msg.artifact or {},
+                "messages": [f"Weather updated for {location}"]}
 
     # Agent 3: LLM planning
     def prescription(self, state: AgriState) -> dict:
+        pest = state["pest_identified"]
         plan = self.prescriber.create_plan(
-            state["pest_identified"], state["knowledge"], state["weather_data"]
+            pest, state["knowledge"], state["weather_data"], state.get("language", "fa")
         )
-        return {"treatment_plan": plan, "messages": ["Treatment plan created."]}
+        return {"treatment_plan": plan,
+                "spray_recommendation": self.prescriber.spray_decision(pest, state.get("weather", {})),
+                "messages": ["Treatment plan created."]}
 
     # Agent 4: human-in-the-loop
     def plant_doctor(self, state: AgriState) -> dict:
